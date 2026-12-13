@@ -133,9 +133,9 @@ void setup() {
   }
 
   // Increase PWM frequency on Timer 3 and 4 (pins 5, 6)
-  // Shift frequency from ~490 Hz to ~31 kHz (less noticeable)
-  TCCR3B = (TCCR3B & 0b11111000) | 0b001;
-  TCCR4B = (TCCR4B & 0b11111000) | 0b001;
+  // Shift frequency from ~490 Hz to ~3.92 kHz
+  TCCR3B = (TCCR3B & 0b11111000) | 0b010;
+  TCCR4B = (TCCR4B & 0b11111000) | 0b010;
 }
 
 void loop() {

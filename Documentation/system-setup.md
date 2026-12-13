@@ -119,7 +119,8 @@ Module settings:
 - Each change of the actual voltage is reported over serial as an actual-voltage message.
 
 ### PWM frequency
-- The sketch sets Timer 3 and Timer 4 prescalers to `0b001`. The comment in the sketch says ~3.9 kHz, but this setting gives about 31 kHz on the Mega. A prescaler of `0b010` would give about 3.9 kHz.
+- The sketch sets Timer 3 and Timer 4 prescalers to `0b010` (divide by 8), giving about 3.92 kHz on the Mega.
+- This frequency can be audible and may increase motor current ripple compared with 31 kHz. Monitor locomotive temperature and avoid prolonged stalls.
 
 ### Turnouts
 - A serial set message with value 0 or 1 starts a pulse in that direction.
@@ -157,7 +158,7 @@ Messages with a bad CRC are ignored. The track uses device ID 0.
 - **Pull-downs:** Mega pins float during reset, so the L298N inputs can briefly be driven randomly. Add 10 kΩ pull-downs from each IN line (pins 5, 6, 22–25) to GND.
 - **Fuse:** Add a fuse or polyfuse on the 12 V input.
 - **Sensor wiring:** For long sensor wires, add an external 10 kΩ pull-up to 5 V and a 100 nF capacitor from signal to GND near the Arduino.
-- **PWM frequency:** Correct the sketch comment, or change the prescaler if a lower frequency is wanted.
+- **PWM frequency:** Check the track waveform and driver and motor temperatures under load.
 - **Common ground:** Keep all grounds joined at a single star point.
 
 ### Locomotive fault (Kato 10-1491S)
