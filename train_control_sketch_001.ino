@@ -129,8 +129,8 @@ void sendMessage(uint8_t msgType, uint8_t deviceType, uint8_t deviceID, int msgV
 
 void setup() {
   Serial.begin(9600);
-  pinMode(5, OUTPUT);   // IN1 (PWM)
-  pinMode(6, OUTPUT);   // IN2 (PWM)
+  pinMode(5, OUTPUT);   // DRV8876 EN/IN1 (PWM, IN/IN mode)
+  pinMode(6, OUTPUT);   // DRV8876 PH/IN2 (PWM, IN/IN mode)
   for (int i = 0; i < NUM_SENSORS; i++) {
     pinMode(PIN_SENSOR[i], INPUT_PULLUP);
   }
@@ -142,7 +142,7 @@ void setup() {
   }
 
   // Increase PWM frequency on Timer 3 and 4 (pins 5, 6)
-  // Shift frequency from ~490 Hz to ~3.92 kHz
+  // Shift frequency from ~490 Hz to ~31 kHz
   TCCR3B = (TCCR3B & 0b11111000) | 0b001;
   TCCR4B = (TCCR4B & 0b11111000) | 0b001;
 }
