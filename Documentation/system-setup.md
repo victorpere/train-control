@@ -9,9 +9,10 @@ N-gauge model railway controller built on an Arduino Mega 2560. It drives the tr
 | Arduino Mega 2560 | 1 | Controller |
 | L298N dual H-bridge module #1 | 1 | Track voltage (PWM, bidirectional) |
 | L298N dual H-bridge module #2 | 1 | Turnout solenoids (brief polarity pulses) |
+| LM2596 adjustable buck converter | 1 | Steps the track-driver supply down to ~7 V |
 | A3144 Hall-effect sensor | 4 | Train detection (magnet on train) |
 | Kato Unitrack and Kato solenoid turnouts | – | Layout |
-| ~12 V DC supply | 1 | Powers both L298N modules |
+| ~12 V DC supply | 1 | Powers the LM2596 and L298N #2 |
 
 ## 2. Block diagram
 
@@ -20,6 +21,10 @@ flowchart LR
     PSU["12 V supply"] --> FUSE["Fuse / polyfuse (recommended)"]
     FUSE --> V12["+12 V terminal block"]
     PSU --> GNDB["GND terminal block (star point)"]
+
+    subgraph TRACKSUPPLY["Track-driver supply"]
+        BUCK["LM2596<br/>output ~7 V"]
+    end
 
     subgraph CTRL["Controller"]
         MEGA["Arduino Mega 2560"]
@@ -40,10 +45,12 @@ flowchart LR
         S3["S3"]
     end
 
-    V12 --> L1
+    V12 --> BUCK
+    BUCK -->|"~7 V"| L1
     V12 --> L2
     GNDB --> L1
     GNDB --> L2
+    GNDB --> BUCK
     GNDB --> MEGA
     GNDB --> SENS
 
@@ -88,7 +95,9 @@ Sensor ID is the index in `PIN_SENSOR` (`{2, 3, 4, 7}`). Turnout ID is the index
 | From | To | Notes |
 |---|---|---|
 | 12 V supply + | +12 V terminal block | Add a fuse (recommended) |
-| +12 V terminal block | L298N #1 +12 V | |
+| +12 V terminal block | LM2596 IN+ | |
+| GND terminal block | LM2596 IN− / OUT− | Common ground |
+| LM2596 OUT+ | L298N #1 +12 V | Adjust LM2596 output to ~7 V |
 | +12 V terminal block | L298N #2 +12 V | |
 | 12 V supply − | GND terminal block | Star point |
 | GND terminal block | L298N #1 GND | |
@@ -114,14 +123,15 @@ Module settings:
 ### Track voltage
 - The target voltage is set over serial as a signed 8-bit value, capped at ±`MAX_VOLTAGE` (127).
 - The actual voltage (in the same command units) ramps toward the target by 1 step every 100 ms (`VOLTAGE_CHANGE_RATE`, `VOLTAGE_UPDATE_INTERVAL`). The serial protocol always carries command units, not PWM values.
-- `commandToPwm()` maps a command magnitude to PWM: 0 gives 0, 1 jumps straight to `MIN_PWM` (127, about 50% duty), and `MAX_VOLTAGE` gives `MAX_PWM` (255, 100% duty), linearly in between. Ramping down from `MIN_PWM` to 0 is therefore instant, so there is no slow ramp through low duty cycles.
+- The LM2596 supplies L298N #1 with approximately 7 V.
+- `commandToPwm()` maps a command magnitude to PWM: 0 gives 0, 1 jumps straight to `MIN_PWM` (170, about 67% duty), and the maximum command magnitude (`MAX_VOLTAGE`, 127) maps to `MAX_PWM` (255, 100% duty), linearly in between. The sketch therefore skips ramping through 0–about 67% duty; the ramp is in command units, not PWM values.
 - Positive values: `analogWrite(5, pwm)` with pin 6 at 0. Negative values: pin 5 at 0 and `analogWrite(6, pwm)` using the magnitude.
-- `MIN_PWM` is the duty at which the locomotive just starts moving. It depends on the track supply voltage, so retune it when the supply changes. At 127 on the previous 12 V supply, the track averaged roughly 6.7 V with a multimeter.
+- `MIN_PWM` is the duty at which the locomotive just starts moving. It depends on the track supply voltage, so retune it if the LM2596 output setting changes.
 - Each change of the actual voltage is reported over serial as an actual-voltage message.
 
 ### PWM frequency
-- The sketch sets Timer 3 and Timer 4 prescalers to `0b010` (divide by 8), giving about 3.92 kHz on the Mega.
-- This frequency can be audible and may increase motor current ripple compared with 31 kHz. Monitor locomotive temperature and avoid prolonged stalls.
+- The sketch sets the Timer 3 and Timer 4 prescaler bits to `0b001` (divide by 1), giving about 31 kHz on the Mega.
+- This frequency is above the typical audible range. Monitor locomotive temperature and avoid prolonged stalls.
 
 ### Turnouts
 - A serial set message with value 0 or 1 starts a pulse in that direction.

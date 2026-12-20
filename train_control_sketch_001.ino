@@ -45,7 +45,7 @@ const unsigned long TURNOUT_PULSE_TIME = 50;  // Kato solenoids must only be pul
 
 // Track control constants
 const int MAX_VOLTAGE = 127;  // Command range is -127..127; -128 is reserved for emergency stop
-const int MIN_PWM = 170;      // ~50% duty: lowest PWM at which the loco starts; tune with supply voltage
+const int MIN_PWM = 170;      // lowest PWM at which the loco starts; tune with supply voltage
 const int MAX_PWM = 255;      // 100% duty
 const uint8_t EMERGENCY_STOP_VALUE = 0b10000000;  // -128 as target voltage
 const int VOLTAGE_CHANGE_RATE = 1;
