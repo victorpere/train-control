@@ -112,10 +112,11 @@ Module settings:
 ## 5. Firmware behaviour
 
 ### Track voltage
-- The target voltage is set over serial as a signed 8-bit value, capped at ±`MAX_VOLTAGE` (128). In practice the signed byte limits it to ±127.
-- The actual voltage ramps toward the target by 1 step every 100 ms (`VOLTAGE_CHANGE_RATE`, `VOLTAGE_UPDATE_INTERVAL`).
-- Positive values: `analogWrite(5, v)` with pin 6 at 0. Negative values: pin 5 at 0 and `analogWrite(6, -v)`.
-- A value of 127 is about 50% duty cycle, which gave roughly 6.7 V average on the track with a multimeter.
+- The target voltage is set over serial as a signed 8-bit value, capped at ±`MAX_VOLTAGE` (127).
+- The actual voltage (in the same command units) ramps toward the target by 1 step every 100 ms (`VOLTAGE_CHANGE_RATE`, `VOLTAGE_UPDATE_INTERVAL`). The serial protocol always carries command units, not PWM values.
+- `commandToPwm()` maps a command magnitude to PWM: 0 gives 0, 1 jumps straight to `MIN_PWM` (127, about 50% duty), and `MAX_VOLTAGE` gives `MAX_PWM` (255, 100% duty), linearly in between. Ramping down from `MIN_PWM` to 0 is therefore instant, so there is no slow ramp through low duty cycles.
+- Positive values: `analogWrite(5, pwm)` with pin 6 at 0. Negative values: pin 5 at 0 and `analogWrite(6, pwm)` using the magnitude.
+- `MIN_PWM` is the duty at which the locomotive just starts moving. It depends on the track supply voltage, so retune it when the supply changes. At 127 on the previous 12 V supply, the track averaged roughly 6.7 V with a multimeter.
 - Each change of the actual voltage is reported over serial as an actual-voltage message.
 
 ### PWM frequency

@@ -44,7 +44,9 @@ const int TURNOUT_PIN_B[NUM_TURNOUTS] = {23, 25};
 const unsigned long TURNOUT_PULSE_TIME = 50;  // Kato solenoids must only be pulsed briefly
 
 // Track control constants
-const int MAX_VOLTAGE = 128;
+const int MAX_VOLTAGE = 127;  // Command range is -127..127; -128 is reserved for emergency stop
+const int MIN_PWM = 170;      // ~50% duty: lowest PWM at which the loco starts; tune with supply voltage
+const int MAX_PWM = 255;      // 100% duty
 const uint8_t EMERGENCY_STOP_VALUE = 0b10000000;  // -128 as target voltage
 const int VOLTAGE_CHANGE_RATE = 1;
 const unsigned long SENSOR_DEBOUNCE_TIME = 50;  // Debounce time for sensor in milliseconds
@@ -72,6 +74,13 @@ void setTurnout(uint8_t index, uint8_t direction) {
   turnoutPulsing[index] = true;
 }
 
+
+// Map a command magnitude (0..MAX_VOLTAGE) to PWM: 0 -> 0, 1 -> MIN_PWM, MAX_VOLTAGE -> MAX_PWM
+int commandToPwm(int magnitude) {
+  if (magnitude <= 0) return 0;
+  if (magnitude >= MAX_VOLTAGE) return MAX_PWM;
+  return MIN_PWM + (long)(magnitude - 1) * (MAX_PWM - MIN_PWM) / (MAX_VOLTAGE - 1);
+}
 
 // Calculate CRC8 for two bytes (CRC8-ATM polynomial)
 uint8_t calculateCRC8(uint8_t byte0, uint8_t byte1) {
@@ -134,8 +143,8 @@ void setup() {
 
   // Increase PWM frequency on Timer 3 and 4 (pins 5, 6)
   // Shift frequency from ~490 Hz to ~3.92 kHz
-  TCCR3B = (TCCR3B & 0b11111000) | 0b010;
-  TCCR4B = (TCCR4B & 0b11111000) | 0b010;
+  TCCR3B = (TCCR3B & 0b11111000) | 0b001;
+  TCCR4B = (TCCR4B & 0b11111000) | 0b001;
 }
 
 void loop() {
@@ -246,12 +255,12 @@ void loop() {
 
       if (voltage > 0) {
         // Forward
-        analogWrite(5, voltage);    // IN1 gets PWM
+        analogWrite(5, commandToPwm(voltage));    // IN1 gets PWM
         analogWrite(6, 0);          // IN2 stays off
       } else if (voltage < 0) {
         // Backward
         analogWrite(5, 0);
-        analogWrite(6, -voltage);   // IN2 gets PWM (negate to positive)
+        analogWrite(6, commandToPwm(-voltage));   // IN2 gets PWM (negate to positive)
       } else {
         // Stop
         analogWrite(5, 0);
